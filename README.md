@@ -206,12 +206,15 @@ and trained models to `models/`.
 ### Launch the Dashboard
 
 ```bash
-cd dashboard
-streamlit run app.py
+streamlit run streamlit_app.py
 ```
 
 The dashboard will open at `http://localhost:8501`. It includes live predictions,
 interactive input forms, and all visualizations from the analysis.
+
+For Streamlit Community Cloud deployment, set the app file to:
+
+`streamlit_app.py`
 
 ---
 
