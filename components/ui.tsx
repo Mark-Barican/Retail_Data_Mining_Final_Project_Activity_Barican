@@ -43,26 +43,30 @@ export function Button({
   );
 }
 
-export function Input(
-  props: React.InputHTMLAttributes<HTMLInputElement>
-) {
+export function Input({
+  className,
+  ...props
+}: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
       className={cn(
-        "w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-[var(--color-ink)] outline-none ring-emerald-500/30 transition focus:border-emerald-500/40 focus:ring-2"
+        "w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-[var(--color-ink)] outline-none ring-emerald-500/30 transition focus:border-emerald-500/40 focus:ring-2",
+        className
       )}
       {...props}
     />
   );
 }
 
-export function Select(
-  props: React.SelectHTMLAttributes<HTMLSelectElement>
-) {
+export function Select({
+  className,
+  ...props
+}: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select
       className={cn(
-        "w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-[var(--color-ink)] outline-none ring-emerald-500/30 transition focus:border-emerald-500/40 focus:ring-2"
+        "w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-[var(--color-ink)] outline-none ring-emerald-500/30 transition focus:border-emerald-500/40 focus:ring-2",
+        className
       )}
       {...props}
     />

@@ -29,7 +29,11 @@ import { predictTier } from "@/lib/classification";
 import { predictTotal } from "@/lib/regression";
 import { correlationMatrix, summaryStats } from "@/lib/stats";
 import { TARGET_NAMES } from "@/lib/types";
-import { Button, Card, Input, SectionTitle, Select } from "@/components/ui";
+import { Button, Card, Input, SectionTitle } from "@/components/ui";
+import {
+  ClassificationPredictPanel,
+  RegressionPredictPanel,
+} from "@/components/prediction/PredictionPanels";
 
 const NAV: { id: SectionId; label: string }[] = [
   { id: "overview", label: "Overview" },
@@ -64,11 +68,6 @@ export default function RetailDashboard() {
     gender: "Female" as "Male" | "Female",
     category: "Beauty" as "Beauty" | "Clothing" | "Electronics",
   });
-  const [clfPred, setClfPred] = useState<{
-    tier: string;
-    proba: { tier: string; p: number }[];
-  } | null>(null);
-  const [regPred, setRegPred] = useState<number | null>(null);
 
   const loadCsv = useCallback(async (url: string) => {
     setLoading(true);
@@ -107,6 +106,28 @@ export default function RetailDashboard() {
       return null;
     }
   }, [raw]);
+
+  const clfPrediction = useMemo(() => {
+    if (!analysis) return null;
+    try {
+      return predictTier(
+        analysis.classification,
+        clfForm,
+        analysis.bounds
+      );
+    } catch {
+      return null;
+    }
+  }, [analysis, clfForm]);
+
+  const regPrediction = useMemo(() => {
+    if (!analysis) return null;
+    try {
+      return predictTotal(analysis.regression, regForm);
+    } catch {
+      return null;
+    }
+  }, [analysis, regForm]);
 
   const filteredPreview = useMemo(() => {
     if (!raw) return [];
@@ -688,7 +709,7 @@ export default function RetailDashboard() {
               <CmCard title="Naive Bayes — confusion" cm={analysis.classification.nbCm} />
               <CmCard title="Decision tree — confusion" cm={analysis.classification.dtCm} />
             </div>
-            <div className="mt-6 grid gap-6 lg:grid-cols-2">
+            <div className="mt-6 grid gap-6">
               <Card>
                 <h3 className="mb-4 text-sm font-medium text-white">
                   Accuracy comparison
@@ -722,128 +743,11 @@ export default function RetailDashboard() {
                   </ResponsiveContainer>
                 </div>
               </Card>
-              <Card>
-                <h3 className="mb-4 text-sm font-medium text-white">
-                  Predict spending tier
-                </h3>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <label className="text-xs text-[var(--color-muted)]">
-                    Age
-                    <Input
-                      type="number"
-                      min={18}
-                      max={80}
-                      value={clfForm.age}
-                      onChange={(e) =>
-                        setClfForm((f) => ({
-                          ...f,
-                          age: Number(e.target.value),
-                        }))
-                      }
-                      className="mt-1"
-                    />
-                  </label>
-                  <label className="text-xs text-[var(--color-muted)]">
-                    Quantity
-                    <Input
-                      type="number"
-                      min={1}
-                      max={20}
-                      value={clfForm.quantity}
-                      onChange={(e) =>
-                        setClfForm((f) => ({
-                          ...f,
-                          quantity: Number(e.target.value),
-                        }))
-                      }
-                      className="mt-1"
-                    />
-                  </label>
-                  <label className="text-xs text-[var(--color-muted)]">
-                    Price / unit
-                    <Input
-                      type="number"
-                      min={1}
-                      step={0.01}
-                      value={clfForm.price}
-                      onChange={(e) =>
-                        setClfForm((f) => ({
-                          ...f,
-                          price: Number(e.target.value),
-                        }))
-                      }
-                      className="mt-1"
-                    />
-                  </label>
-                </div>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <label className="text-xs text-[var(--color-muted)]">
-                    Gender
-                    <Select
-                      value={clfForm.gender}
-                      onChange={(e) =>
-                        setClfForm((f) => ({
-                          ...f,
-                          gender: e.target.value as "Male" | "Female",
-                        }))
-                      }
-                      className="mt-1"
-                    >
-                      <option value="Female">Female</option>
-                      <option value="Male">Male</option>
-                    </Select>
-                  </label>
-                  <label className="text-xs text-[var(--color-muted)]">
-                    Category
-                    <Select
-                      value={clfForm.category}
-                      onChange={(e) =>
-                        setClfForm((f) => ({
-                          ...f,
-                          category: e.target.value as typeof clfForm.category,
-                        }))
-                      }
-                      className="mt-1"
-                    >
-                      <option value="Beauty">Beauty</option>
-                      <option value="Clothing">Clothing</option>
-                      <option value="Electronics">Electronics</option>
-                    </Select>
-                  </label>
-                </div>
-                <Button
-                  className="mt-4 w-full"
-                  onClick={() =>
-                    setClfPred(
-                      predictTier(
-                        analysis.classification,
-                        clfForm,
-                        analysis.bounds
-                      )
-                    )
-                  }
-                >
-                  Predict tier
-                </Button>
-                {clfPred && (
-                  <div className="mt-4 space-y-3">
-                    <p className="text-emerald-300">
-                      Predicted tier:{" "}
-                      <strong className="text-white">{clfPred.tier}</strong>
-                    </p>
-                    <div className="h-44">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={clfPred.proba}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#ffffff18" />
-                          <XAxis dataKey="tier" stroke="#94a3b8" />
-                          <YAxis domain={[0, 1]} stroke="#94a3b8" />
-                          <Bar dataKey="p" fill="#34d399" radius={[6, 6, 0, 0]} />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-                )}
-              </Card>
+              <ClassificationPredictPanel
+                form={clfForm}
+                setForm={setClfForm}
+                prediction={clfPrediction}
+              />
             </div>
           </section>
         )}
@@ -1122,101 +1026,13 @@ export default function RetailDashboard() {
                 </ResponsiveContainer>
               </div>
             </Card>
-            <Card className="mt-6">
-              <h3 className="mb-4 text-sm font-medium text-white">
-                Predict total amount
-              </h3>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <label className="text-xs text-[var(--color-muted)]">
-                  Age
-                  <Input
-                    type="number"
-                    value={regForm.age}
-                    onChange={(e) =>
-                      setRegForm((f) => ({ ...f, age: Number(e.target.value) }))
-                    }
-                    className="mt-1"
-                  />
-                </label>
-                <label className="text-xs text-[var(--color-muted)]">
-                  Quantity
-                  <Input
-                    type="number"
-                    value={regForm.quantity}
-                    onChange={(e) =>
-                      setRegForm((f) => ({
-                        ...f,
-                        quantity: Number(e.target.value),
-                      }))
-                    }
-                    className="mt-1"
-                  />
-                </label>
-                <label className="text-xs text-[var(--color-muted)]">
-                  Price / unit
-                  <Input
-                    type="number"
-                    value={regForm.price}
-                    onChange={(e) =>
-                      setRegForm((f) => ({
-                        ...f,
-                        price: Number(e.target.value),
-                      }))
-                    }
-                    className="mt-1"
-                  />
-                </label>
-              </div>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <label className="text-xs text-[var(--color-muted)]">
-                  Gender
-                  <Select
-                    value={regForm.gender}
-                    onChange={(e) =>
-                      setRegForm((f) => ({
-                        ...f,
-                        gender: e.target.value as "Male" | "Female",
-                      }))
-                    }
-                    className="mt-1"
-                  >
-                    <option value="Female">Female</option>
-                    <option value="Male">Male</option>
-                  </Select>
-                </label>
-                <label className="text-xs text-[var(--color-muted)]">
-                  Category
-                  <Select
-                    value={regForm.category}
-                    onChange={(e) =>
-                      setRegForm((f) => ({
-                        ...f,
-                        category: e.target.value as typeof regForm.category,
-                      }))
-                    }
-                    className="mt-1"
-                  >
-                    <option value="Beauty">Beauty</option>
-                    <option value="Clothing">Clothing</option>
-                    <option value="Electronics">Electronics</option>
-                  </Select>
-                </label>
-              </div>
-              <Button
-                className="mt-4"
-                onClick={() =>
-                  setRegPred(predictTotal(analysis.regression, regForm))
-                }
-              >
-                Predict total
-              </Button>
-              {regPred !== null && (
-                <p className="mt-4 text-lg text-emerald-300">
-                  Predicted total:{" "}
-                  <strong className="text-white">{regPred.toFixed(2)}</strong>
-                </p>
-              )}
-            </Card>
+            <div className="mt-6">
+              <RegressionPredictPanel
+                form={regForm}
+                setForm={setRegForm}
+                predicted={regPrediction}
+              />
+            </div>
           </section>
         )}
 
